@@ -1,19 +1,19 @@
 import pandas as pd
 from langchain_core.tools import tool
 
-CLEAN_FILE = "data/cleaned_restaurant_sales.csv"
+from .data_cleaning import get_cleaned_dataframe
 
 @tool
 def get_top_selling_items(n: int = 5):
     """Calculates the top n items based on total revenue."""
-    df = pd.read_csv(CLEAN_FILE)
+    df = get_cleaned_dataframe()
     result = df.groupby('item_name')['revenue'].sum().nlargest(n).to_dict()
     return f"The top {n} items by revenue are: {result}"
 
 @tool
 def analyze_sales_drop(day_name: str):
     """Answers 'What caused the drop in sales on [Day]?' by comparing daily vs avg performance."""
-    df = pd.read_csv(CLEAN_FILE)
+    df = get_cleaned_dataframe()
     day_avg = df[df['day_name'].str.lower() == day_name.lower()]['revenue'].mean()
     global_avg = df['revenue'].mean()
     diff = global_avg - day_avg
@@ -22,7 +22,7 @@ def analyze_sales_drop(day_name: str):
 @tool
 def ingredient_ordering_forecast(next_week_number: int):
     """Predicts ingredient needs based on previous week volumes."""
-    df = pd.read_csv(CLEAN_FILE)
+    df = get_cleaned_dataframe()
     prev_week = df[df['week'] == (next_week_number - 1)]
     if prev_week.empty: return "Insufficient historical data for forecast."
     forecast = prev_week.groupby('item_name')['quantity'].sum().to_dict()
@@ -31,21 +31,21 @@ def ingredient_ordering_forecast(next_week_number: int):
 @tool
 def get_least_selling_items(n: int = 5):
     """Calculates the bottom n items based on total revenue."""
-    df = pd.read_csv(CLEAN_FILE)
+    df = get_cleaned_dataframe()
     result = df.groupby('item_name')['revenue'].sum().nsmallest(n).to_dict()
     return f"The bottom {n} items by revenue are: {result}"
 
 @tool
 def get_sales_by_day():
     """Returns total sales for each day of the week."""
-    df = pd.read_csv(CLEAN_FILE)
+    df = get_cleaned_dataframe()
     result = df.groupby('day_name')['revenue'].sum().to_dict()
     return f"Sales by day: {result}"
 
 @tool
 def get_people_details_who_managed_item(item_name: str):
     """Returns the names of managers who handled orders for a specific item."""
-    df = pd.read_csv(CLEAN_FILE)
+    df = get_cleaned_dataframe()
     # Check if item exists (case-insensitive)
     managers = df[df['item_name'].str.contains(item_name, case=False, na=False)]['manager'].unique().tolist()
     
@@ -56,7 +56,7 @@ def get_people_details_who_managed_item(item_name: str):
 @tool
 def order_and_people_by_purchase_type(purchase_type: str):
     """Returns the total orders and managers for a specific purchase type."""
-    df = pd.read_csv(CLEAN_FILE)
+    df = get_cleaned_dataframe()
     
     df['purchase_type'] = df['purchase_type'].astype(str).str.strip()
     result = df[df['purchase_type'].str.lower() == purchase_type.lower()]

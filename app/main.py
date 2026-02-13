@@ -16,7 +16,9 @@ templates = Jinja2Templates(directory="templates")
 @app.on_event("startup")
 async def startup():
     try:
-        clean_data() # Ensure data is ready
+        global global_df
+        global_df = clean_data() # Load data into memory
+        
         global agent_executor
         agent_executor = get_agent()
         print("Startup complete.")
@@ -30,11 +32,13 @@ class Query(BaseModel):
 
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
-    df = pd.read_csv("data/cleaned_restaurant_sales.csv", nrows=0)
+    # Use global_df if available, else empty info
+    columns = global_df.columns.tolist() if 'global_df' in globals() else []
+    
     return templates.TemplateResponse("index.html", {
         "request": request, 
-        "columns": df.columns.tolist(),
-        "filename": "cleaned_restaurant_sales.csv"
+        "columns": columns,
+        "filename": "In-Memory Data"
     })
 
 @app.post("/ask")
@@ -45,5 +49,8 @@ async def ask(request: Query):
 
 @app.get("/get-data")
 async def get_data():
-    df = pd.read_csv("data/cleaned_restaurant_sales.csv").head(10)
-    return df.where(pd.notnull(df), None).to_dict(orient="records")
+    if 'global_df' not in globals():
+         return {"error": "Data not loaded"}
+    
+    df_head = global_df.head(10)
+    return df_head.where(pd.notnull(df_head), None).to_dict(orient="records")

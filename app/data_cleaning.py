@@ -4,7 +4,19 @@ import os
 RAW_FILE = "data/raw_restaurant_sales.csv"
 CLEAN_FILE = "data/cleaned_restaurant_sales.csv"
 
+
+cleaned_df = None
+
+def get_cleaned_dataframe():
+    global cleaned_df
+    if cleaned_df is None:
+        # Fallback if accessed before startup, mainly for local testing safety
+        if os.path.exists(RAW_FILE):
+             clean_data()
+    return cleaned_df
+
 def clean_data():
+    global cleaned_df
     if not os.path.exists(RAW_FILE):
         raise FileNotFoundError(f"{RAW_FILE} not found. Place it in the data/ folder.")
 
@@ -36,5 +48,8 @@ def clean_data():
     df["week"] = df["date"].dt.isocalendar().week.astype(int)
 
     df = df.dropna(subset=["item_name", "revenue"])
-    df.to_csv(CLEAN_FILE, index=False)
-    print(f"[Done] Preprocessing complete. Data ready for Agent.")
+    # df.to_csv(CLEAN_FILE, index=False) # Cloud environments are often read-only
+    
+    cleaned_df = df
+    print(f"[Done] Preprocessing complete. Data ready in memory.")
+    return df
